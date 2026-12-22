@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing PII isolated strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "full_name": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the user.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "avatar_url": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL.",
+          "maxLength": 500
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "full_name", "email", "created_at", "updated_at"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Synced voice guidance and accessibility theme preferences for a user.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "Owning user Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voice_enabled": {
+          "type": "boolean",
+          "description": "Whether spoken object descriptions are enabled."
+        },
+        "speech_speed": {
+          "type": "number",
+          "description": "Speech synthesis rate between 0.5 and 2.0."
+        },
+        "speech_volume": {
+          "type": "number",
+          "description": "Speech synthesis volume between 0.0 and 1.0."
+        },
+        "preferred_language": {
+          "type": "string",
+          "description": "BCP-47 voice language tag.",
+          "enum": ["en-US", "en-GB", "en-AU", "es-ES", "fr-FR", "de-DE"]
+        },
+        "theme_preference": {
+          "type": "string",
+          "description": "Visual contrast theme preference.",
+          "enum": ["obsidian", "high-contrast"]
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "user_id",
+        "voice_enabled",
+        "speech_speed",
+        "speech_volume",
+        "preferred_language",
+        "theme_preference",
+        "updated_at"
+      ]
+    },
+    "UserActivity": {
+      "title": "UserActivity",
+      "description": "Lightweight session activity log entry. Never stores camera footage or images.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "Owning user Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activity_type": {
+          "type": "string",
+          "description": "Short category identifier for the event.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Concise human-readable description of the session event.",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the event was recorded."
+        }
+      },
+      "required": ["user_id", "activity_type", "description", "created_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user account profile containing PII, strictly owner-only."
+    },
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": { "$ref": "UserSettings" },
+      "description": "Synced voice guidance and accessibility preferences (document ID 'preferences')."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "UserActivity" },
+      "description": "Bounded session activity log entries owned strictly by userId."
+    }
+  }
+}

@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-primary: #050505;
+  --bg-secondary: #101018;
+  --bg-elevated: #141420;
+  --bg-surface-alpha: rgba(16, 16, 24, 0.88);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --accent-primary: #8b5cf6;
+  --accent-primary-hover: #7c3aed;
+  --accent-secondary: #22d3ee;
+  --accent-contrast-text: #ffffff;
+  --focus-ring: #22d3ee;
+  --danger: #f87171;
+  --danger-bg: rgba(127, 29, 29, 0.35);
+  --success: #4ade80;
+  --success-bg: rgba(20, 83, 45, 0.35);
+  --warning: #fbbf24;
+  --warning-bg: rgba(120, 53, 15, 0.35);
+}
+
+:root[data-theme="high-contrast"] {
+  --bg-primary: #000000;
+  --bg-secondary: #0a0a0a;
+  --bg-elevated: #141414;
+  --bg-surface-alpha: rgba(0, 0, 0, 0.96);
+  --border-subtle: rgba(255, 255, 255, 0.55);
+  --border-strong: #facc15;
+  --text-primary: #ffffff;
+  --text-secondary: #f5f5f5;
+  --text-muted: #e5e5e5;
+  --accent-primary: #facc15;
+  --accent-primary-hover: #fde047;
+  --accent-secondary: #38bdf8;
+  --accent-contrast-text: #000000;
+  --focus-ring: #facc15;
+  --danger: #ff6b6b;
+  --danger-bg: rgba(127, 0, 0, 0.65);
+  --success: #4ade80;
+  --success-bg: rgba(0, 80, 30, 0.65);
+  --warning: #facc15;
+  --warning-bg: rgba(100, 75, 0, 0.65);
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: clip;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* High-visibility keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Skip navigation link for keyboard & screen reader users */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 1000;
+  padding: 12px 20px;
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast-text);
+  font-weight: 600;
+  border-radius: 10px;
+  transition: top 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Accessible range sliders */
+input[type="range"] {
+  accent-color: var(--accent-primary);
+}
+
+/* Screen-reader-only utility */
+.sr-only-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Subtle glass panel without backdrop-filter over active WebGL */
+.surface-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-overlay {
+  background-color: var(--bg-surface-alpha);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Subtle hairline separator */
+.hairline-t {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Smooth float animation for non-WebGL fallbacks */
+@keyframes softFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-soft-float {
+  animation: softFloat 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

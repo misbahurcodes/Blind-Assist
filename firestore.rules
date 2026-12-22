@@ -1,0 +1,208 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAvatarUrl(url) {
+      return url is string && url.size() <= 500 && (url.size() == 0 || url.matches('^https://[^\\s]+$'));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (strictly matching firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.full_name is string
+        && data.full_name.size() >= 1 && data.full_name.size() <= 120
+        && isValidEmail(data.email)
+        && (!('avatar_url' in data) || data.avatar_url == null || isValidAvatarUrl(data.avatar_url))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.user_id is string
+        && data.user_id == request.auth.uid
+        && data.user_id == userId
+        && data.user_id.size() >= 1 && data.user_id.size() <= 128
+        && data.user_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.voice_enabled is bool
+        && data.speech_speed is number
+        && data.speech_speed >= 0.5 && data.speech_speed <= 2.0
+        && data.speech_volume is number
+        && data.speech_volume >= 0.0 && data.speech_volume <= 1.0
+        && data.preferred_language is string
+        && data.preferred_language in ['en-US', 'en-GB', 'en-AU', 'es-ES', 'fr-FR', 'de-DE']
+        && data.theme_preference is string
+        && data.theme_preference in ['obsidian', 'high-contrast']
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUserActivity(data, userId) {
+      return data.user_id is string
+        && data.user_id == request.auth.uid
+        && data.user_id == userId
+        && data.user_id.size() >= 1 && data.user_id.size() <= 128
+        && data.user_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.activity_type is string
+        && data.activity_type.size() >= 1 && data.activity_type.size() <= 64
+        && data.activity_type.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.description is string
+        && data.description.size() >= 1 && data.description.size() <= 280
+        && data.created_at is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — Private Profile (PII strictly owner-only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().keys().hasAll(['uid', 'full_name', 'email', 'created_at', 'updated_at'])
+        && incoming().keys().hasOnly(['uid', 'full_name', 'email', 'avatar_url', 'created_at', 'updated_at'])
+        && incoming().email == request.auth.token.email
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'avatar_url', 'updated_at'])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/settings/{settingsId} — Voice & Theme Preferences
+      // -----------------------------------------------------------------------
+      match /settings/{settingsId} {
+        allow get: if isOwner(userId) && isValidId(userId) && settingsId == 'preferences';
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && settingsId == 'preferences'
+          && isValidUserSettings(incoming(), userId)
+          && incoming().keys().hasAll([
+            'user_id',
+            'voice_enabled',
+            'speech_speed',
+            'speech_volume',
+            'preferred_language',
+            'theme_preference',
+            'updated_at'
+          ])
+          && incoming().keys().hasOnly([
+            'user_id',
+            'voice_enabled',
+            'speech_speed',
+            'speech_volume',
+            'preferred_language',
+            'theme_preference',
+            'updated_at'
+          ])
+          && incoming().updated_at == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && settingsId == 'preferences'
+          && isValidUserSettings(incoming(), userId)
+          && incoming().user_id == existing().user_id
+          && incoming().updated_at == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'voice_enabled',
+              'speech_speed',
+              'speech_volume',
+              'preferred_language',
+              'theme_preference',
+              'updated_at'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && settingsId == 'preferences';
+      }
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/activity/{activityId} — Lightweight Session Logs
+      // -----------------------------------------------------------------------
+      match /activity/{activityId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(activityId)
+          && existing().user_id == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().user_id == request.auth.uid
+          && request.query.limit != null
+          && request.query.limit <= 50;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(activityId)
+          && isValidUserActivity(incoming(), userId)
+          && incoming().keys().hasAll(['user_id', 'activity_type', 'description', 'created_at'])
+          && incoming().keys().hasOnly(['user_id', 'activity_type', 'description', 'created_at'])
+          && incoming().created_at == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(activityId)
+          && existing().user_id == request.auth.uid;
+      }
+    }
+  }
+}

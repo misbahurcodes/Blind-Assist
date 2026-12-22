@@ -1,0 +1,6 @@
+{
+  "name": "BLIND ASSIST",
+  "description": "AI-powered visual assistance platform for blind and low-vision individuals featuring real-time camera object detection, directional awareness, and natural voice guidance.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
